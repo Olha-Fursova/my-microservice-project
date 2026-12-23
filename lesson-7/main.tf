@@ -34,3 +34,14 @@ module "ecr" {
   ecr_name     = "lesson-7-ecr"
   scan_on_push = true
 }
+
+# EKS module
+module "eks" {
+  source          = "./modules/eks"
+  cluster_name    = "lesson-7-eks"
+  cluster_version = "1.35"
+  subnet_ids      = module.vpc.private_subnet_ids
+  instance_types  = ["t3.medium"]
+
+  depends_on = [module.vpc]
+}
