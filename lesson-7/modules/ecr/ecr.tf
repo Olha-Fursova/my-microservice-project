@@ -11,6 +11,8 @@ resource "aws_ecr_repository" "main" {
   tags = {
     Name = var.ecr_name
   }
+
+  force_delete = true
 }
 
 resource "aws_ecr_repository_policy" "main" {

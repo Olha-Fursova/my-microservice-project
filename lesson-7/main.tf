@@ -41,7 +41,7 @@ module "eks" {
   cluster_name    = "lesson-7-eks"
   cluster_version = "1.35"
   subnet_ids      = module.vpc.private_subnet_ids
-  instance_types  = ["t3.medium"]
+  instance_types  = ["c7i-flex.large"]
 
   depends_on = [module.vpc]
 }
