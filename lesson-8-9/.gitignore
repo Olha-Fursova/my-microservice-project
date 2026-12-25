@@ -1,0 +1,27 @@
+# Terraform working directory
+.terraform/
+
+# Terraform state files
+*.tfstate
+*.tfstate.*
+
+# Terraform state lock
+.terraform.tfstate.lock.info
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Sensitive variables
+*.tfvars
+*.tfvars.json
+
+# Saved Terraform plans
+*.tfplan
+tfplan
+
+# Temporary backend configuration
+backend.tf.disabled
+
+# Environment files
+.env
