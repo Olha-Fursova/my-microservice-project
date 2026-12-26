@@ -48,7 +48,7 @@ variable "allocated_storage" {
 variable "database_name" {
   description = "Initial database name"
   type        = string
-  default     = "devops_db"
+  default     = "devopsdb"
 }
 
 variable "username" {

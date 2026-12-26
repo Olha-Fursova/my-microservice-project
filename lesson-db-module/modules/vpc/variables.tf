@@ -22,3 +22,9 @@ variable "vpc_name" {
   description = "Name of the VPC"
   type        = string
 }
+
+variable "enable_nat_gateway" {
+  description = "Enable NAT Gateway for private subnets"
+  type        = bool
+  default     = true
+}

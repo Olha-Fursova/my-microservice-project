@@ -1,9 +1,9 @@
 terraform {
   backend "s3" {
-    bucket         = "olha-fursova-lesson-8-9-tfstate"
-    key            = "lesson-8-9/terraform.tfstate"
+    bucket         = "olha-fursova-lesson-db-module-tfstate"
+    key            = "lesson-db-module/terraform.tfstate"
     region         = "eu-north-1"
-    dynamodb_table = "lesson-8-9-terraform-locks"
+    dynamodb_table = "lesson-db-module-terraform-locks"
     encrypt        = true
   }
 }
