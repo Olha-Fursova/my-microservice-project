@@ -1,0 +1,167 @@
+pipeline {
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: jenkins-kaniko
+  securityContext:
+    fsGroup: 1000
+  containers:
+    - name: kaniko
+      image: ghcr.io/osscontainertools/kaniko:debug
+      command:
+        - /busybox/cat
+      tty: true
+      securityContext:
+        runAsUser: 0
+      resources:
+        requests:
+          cpu: 250m
+          memory: 256Mi
+        limits:
+          cpu: "1"
+          memory: 1Gi
+    - name: git
+      image: alpine/git:2.49.1
+      command:
+        - cat
+      tty: true
+      securityContext:
+        runAsUser: 1000
+      env:
+        - name: HOME
+          value: /tmp
+'''
+        }
+    }
+
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timeout(time: 20, unit: 'MINUTES')
+    }
+
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+
+    environment {
+        AWS_REGION = 'eu-north-1'
+        AWS_DEFAULT_REGION = 'eu-north-1'
+        AWS_SDK_LOAD_CONFIG = 'true'
+        AWS_EC2_METADATA_DISABLED = 'true'
+
+        GITOPS_URL = 'https://github.com/Olha-Fursova/my-microservice-gitops.git'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    def scmVars = checkout scm
+                    env.IMAGE_TAG = "${env.BUILD_NUMBER}-${scmVars.GIT_COMMIT.take(7)}"
+                }
+            }
+        }
+
+        stage('Build and Push to ECR') {
+            steps {
+                container(name: 'kaniko', shell: '/busybox/sh') {
+                    script {
+                        env.ECR_URL = sh(
+                            script: '''#!/busybox/sh
+                                set -eu
+                                ACCOUNT_ID=$(echo "$AWS_ROLE_ARN" | cut -d: -f5)
+                                echo "$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/lesson-8-9-ecr"
+                            ''',
+                            returnStdout: true
+                        ).trim()
+                    }
+
+                    sh '''#!/busybox/sh
+                        set -eu
+
+                        mkdir -p /kaniko/.docker
+
+                        printf '{"credHelpers":{"%s":"ecr-login"}}\\n' \
+                          "${ECR_URL%%/*}" \
+                          > /kaniko/.docker/config.json
+
+                        /kaniko/executor \
+                          --context "dir://$WORKSPACE/lesson-8-9/django" \
+                          --dockerfile "$WORKSPACE/lesson-8-9/django/Dockerfile" \
+                          --destination "$ECR_URL:$IMAGE_TAG"
+                    '''
+                }
+            }
+        }
+
+        stage('Update GitOps repository') {
+            steps {
+                container('git') {
+                    dir('gitops') {
+                        deleteDir()
+
+                        sh '''
+                            git clone --branch main "$GITOPS_URL" .
+
+                            git config user.name "Jenkins CI"
+                            git config user.email "jenkins@example.com"
+
+                            sed -i "s|^  repository:.*|  repository: $ECR_URL|" \
+                              charts/django-app/values.yaml
+
+                            sed -i "s|^  tag:.*|  tag: \\"$IMAGE_TAG\\"|" \
+                              charts/django-app/values.yaml
+
+                            git add charts/django-app/values.yaml
+
+                            git commit -m "Deploy Django image $IMAGE_TAG"
+                        '''
+
+                        withCredentials([
+                            usernamePassword(
+                                credentialsId: 'gitops-github',
+                                usernameVariable: 'GIT_USER',
+                                passwordVariable: 'GIT_TOKEN'
+                            )
+                        ]) {
+                            sh '''
+                                set +x
+                                set -eu
+
+                                ASKPASS=$(mktemp)
+                                trap 'rm -f "$ASKPASS"' EXIT
+
+                                cat > "$ASKPASS" <<'EOF'
+#!/bin/sh
+case "$1" in
+    *Username*) printf '%s\\n' "$GIT_USER" ;;
+    *) printf '%s\\n' "$GIT_TOKEN" ;;
+esac
+EOF
+
+                                chmod 700 "$ASKPASS"
+
+                                GIT_ASKPASS="$ASKPASS" \
+                                GIT_TERMINAL_PROMPT=0 \
+                                git push origin main
+                            '''
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Image $IMAGE_TAG published and GitOps repository updated."
+        }
+        failure {
+            echo 'Pipeline failed. Check the console output.'
+        }
+    }
+}

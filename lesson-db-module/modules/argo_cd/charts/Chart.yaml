@@ -1,0 +1,5 @@
+apiVersion: v2
+name: argocd-applications
+description: Argo CD applications for Django deployment
+type: application
+version: 0.1.0
