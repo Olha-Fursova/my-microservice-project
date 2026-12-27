@@ -73,3 +73,40 @@ output "public_subnet_ids" {
   description = "Public subnet IDs"
   value       = module.vpc.public_subnet_ids
 }
+# ECR output
+output "ecr_repository_url" {
+  description = "URL of the ECR repository"
+  value       = module.ecr.repository_url
+}
+
+# EKS outputs
+output "eks_cluster_name" {
+  description = "Name of the EKS cluster"
+  value       = module.eks.cluster_name
+}
+
+output "eks_cluster_endpoint" {
+  description = "Endpoint of the EKS cluster"
+  value       = module.eks.cluster_endpoint
+}
+
+output "eks_node_group_name" {
+  description = "Name of the EKS managed node group"
+  value       = module.eks.node_group_name
+}
+
+output "jenkins_url" {
+  value = module.jenkins.jenkins_url
+}
+
+output "jenkins_password_command" {
+  value = module.jenkins.jenkins_password_command
+}
+
+output "argocd_url" {
+  value = module.argo_cd.argocd_url
+}
+
+output "argocd_password_command" {
+  value = module.argo_cd.argocd_password_command
+}

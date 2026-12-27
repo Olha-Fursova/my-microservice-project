@@ -4,6 +4,16 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 3.0"
+    }
+
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 3.0"
+    }
   }
 }
 
@@ -11,42 +21,49 @@ provider "aws" {
   region = "eu-north-1"
 }
 
-# Database configuration variables
-variable "use_aurora" {
-  description = "Create Aurora instead of standard RDS"
-  type        = bool
-  default     = false
+provider "kubernetes" {
+  host = module.eks.kubernetes_connection.endpoint
+
+  cluster_ca_certificate = base64decode(
+    module.eks.kubernetes_connection.ca_data
+  )
+
+  exec {
+    api_version = "client.authentication.k8s.io/v1beta1"
+    command     = "aws"
+    args = [
+      "eks", "get-token",
+      "--region", "eu-north-1",
+      "--cluster-name", module.eks.kubernetes_connection.name
+    ]
+  }
 }
 
-variable "engine" {
-  description = "Database engine: postgres or mysql"
-  type        = string
-  default     = "postgres"
-}
+provider "helm" {
+  kubernetes = {
+    host = module.eks.kubernetes_connection.endpoint
 
-variable "engine_version" {
-  description = "Database engine version"
-  type        = string
-  default     = null
-}
+    cluster_ca_certificate = base64decode(
+      module.eks.kubernetes_connection.ca_data
+    )
 
-variable "instance_class" {
-  description = "Database instance class"
-  type        = string
-  default     = null
-}
-
-variable "multi_az" {
-  description = "Enable Multi-AZ deployment"
-  type        = bool
-  default     = false
+    exec = {
+      api_version = "client.authentication.k8s.io/v1beta1"
+      command     = "aws"
+      args = [
+        "eks", "get-token",
+        "--region", "eu-north-1",
+        "--cluster-name", module.eks.kubernetes_connection.name
+      ]
+    }
+  }
 }
 
 # S3 and DynamoDB module
 module "s3_backend" {
   source      = "./modules/s3-backend"
-  bucket_name = "olha-fursova-lesson-db-module-tfstate"
-  table_name  = "lesson-db-module-terraform-locks"
+  bucket_name = "olha-fursova-final-project-tfstate"
+  table_name  = "final-project-terraform-locks"
 }
 
 # VPC module
@@ -56,20 +73,68 @@ module "vpc" {
   public_subnets     = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
   private_subnets    = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24"]
   availability_zones = ["eu-north-1a", "eu-north-1b", "eu-north-1c"]
-  vpc_name           = "lesson-db-module-vpc"
-  enable_nat_gateway = false
+  vpc_name           = "final-project-vpc"
+  enable_nat_gateway = true
 }
 
-# Universal RDS / Aurora module
+# ECR module
+module "ecr" {
+  source       = "./modules/ecr"
+  ecr_name     = "final-project-ecr"
+  scan_on_push = true
+}
+
+# EKS module
+module "eks" {
+  source          = "./modules/eks"
+  cluster_name    = "final-project-eks"
+  cluster_version = "1.35"
+  subnet_ids      = module.vpc.private_subnet_ids
+  instance_types  = ["c7i-flex.large"]
+
+  depends_on = [module.vpc]
+}
+
+# Jenkins module
+module "jenkins" {
+  source        = "./modules/jenkins"
+  namespace     = "jenkins"
+  chart_version = "5.15.23"
+
+  cluster_name       = module.eks.cluster_name
+  oidc_provider_arn  = module.eks.oidc_provider_arn
+  oidc_issuer        = module.eks.oidc_issuer
+  ecr_repository_arn = module.ecr.repository_arn
+
+  depends_on = [module.eks]
+}
+
+variable "deploy_applications" {
+  description = "Enable Argo CD application deployment"
+  type        = bool
+  default     = false
+}
+
+# Argo CD module
+module "argo_cd" {
+  source              = "./modules/argo_cd"
+  namespace           = "argocd"
+  chart_version       = "10.20.14"
+  deploy_applications = var.deploy_applications
+
+  depends_on = [module.eks]
+}
+
+# RDS PostgreSQL module
 module "rds" {
   source = "./modules/rds"
 
-  name           = "lesson-db-module"
-  use_aurora     = var.use_aurora
-  engine         = var.engine
-  engine_version = var.engine_version
-  instance_class = var.instance_class
-  multi_az       = var.multi_az
+  name           = "final-project-db"
+  use_aurora     = false
+  engine         = "postgres"
+  engine_version = "16.16"
+  instance_class = "db.t4g.micro"
+  multi_az       = false
 
   database_name     = "devopsdb"
   username          = "dbadmin"
@@ -78,16 +143,19 @@ module "rds" {
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnet_ids
 
-  allowed_cidr_blocks        = []
-  allowed_security_group_ids = []
+  allowed_cidr_blocks = []
 
-  # Settings for temporary learning infrastructure
+  allowed_security_group_ids = [
+    module.eks.cluster_security_group_id
+  ]
+
+  # Temporary learning infrastructure settings
   backup_retention_period = 1
   deletion_protection     = false
   skip_final_snapshot     = true
 
   tags = {
-    Project     = "lesson-db-module"
+    Project     = "final-project"
     Environment = "learning"
     ManagedBy   = "Terraform"
   }
