@@ -1,0 +1,75 @@
+# VPC outputs
+output "vpc_id" {
+  description = "ID of the VPC"
+  value       = module.vpc.vpc_id
+}
+
+output "private_subnet_ids" {
+  description = "Private subnet IDs"
+  value       = module.vpc.private_subnet_ids
+}
+
+# Database outputs
+output "database_type" {
+  value = module.rds.database_type
+}
+
+output "database_engine" {
+  value = module.rds.engine
+}
+
+output "database_engine_version" {
+  value = module.rds.engine_version
+}
+
+output "database_endpoint" {
+  value = module.rds.endpoint
+}
+
+output "database_reader_endpoint" {
+  value = module.rds.reader_endpoint
+}
+
+output "database_port" {
+  value = module.rds.port
+}
+
+output "database_name" {
+  value = module.rds.database_name
+}
+
+output "database_username" {
+  value = module.rds.username
+}
+
+output "database_security_group_id" {
+  value = module.rds.security_group_id
+}
+
+output "database_subnet_group_name" {
+  value = module.rds.subnet_group_name
+}
+
+output "database_parameter_group_name" {
+  value = module.rds.parameter_group_name
+}
+
+output "database_secret_arn" {
+  value = module.rds.master_user_secret_arn
+}
+
+# S3 and DynamoDB outputs
+output "s3_bucket_url" {
+  description = "URL of the Terraform state bucket"
+  value       = module.s3_backend.bucket_url
+}
+
+output "dynamodb_table_name" {
+  description = "Name of the Terraform state locking table"
+  value       = module.s3_backend.dynamodb_table_name
+}
+
+output "public_subnet_ids" {
+  description = "Public subnet IDs"
+  value       = module.vpc.public_subnet_ids
+}

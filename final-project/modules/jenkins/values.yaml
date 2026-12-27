@@ -1,0 +1,28 @@
+controller:
+  admin:
+    username: admin
+    createSecret: true
+
+  serviceType: ClusterIP
+  numExecutors: 0
+
+  javaOpts: "-Xms256m -Xmx1024m"
+
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "768Mi"
+    limits:
+      cpu: "1000m"
+      memory: "2Gi"
+
+agent:
+  enabled: true
+
+persistence:
+  enabled: true
+  storageClass: jenkins-gp3
+  size: 8Gi
+
+rbac:
+  create: true
