@@ -1,7 +1,7 @@
 replicaCount: 2
 
 image:
-  repository: example.invalid/lesson-8-9-ecr
+  repository: example.invalid/final-project-ecr
   tag: "1.0"
   pullPolicy: IfNotPresent
 
@@ -11,12 +11,13 @@ service:
   targetPort: 8000
 
 config:
-  POSTGRES_DB: "devops_db"
-  POSTGRES_USER: "devops_user"
-  POSTGRES_HOST: "db"
+  POSTGRES_DB: "devopsdb"
+  POSTGRES_USER: "dbadmin"
+  POSTGRES_HOST: "replace-me.invalid"
   POSTGRES_PORT: "5432"
+  POSTGRES_SSLMODE: "require"
   DJANGO_DEBUG: "False"
-  DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+  DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,django-app"
 
 existingSecret: django-app-secrets
 
@@ -35,4 +36,5 @@ autoscaling:
   targetCPUUtilizationPercentage: 70
 
 postgresql:
+  enabled: false
   image: postgres:16-alpine

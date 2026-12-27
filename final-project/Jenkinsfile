@@ -74,7 +74,7 @@ spec:
                             script: '''#!/busybox/sh
                                 set -eu
                                 ACCOUNT_ID=$(echo "$AWS_ROLE_ARN" | cut -d: -f5)
-                                echo "$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/lesson-8-9-ecr"
+                                echo "$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/final-project-ecr"
                             ''',
                             returnStdout: true
                         ).trim()
@@ -90,8 +90,8 @@ spec:
                           > /kaniko/.docker/config.json
 
                         /kaniko/executor \
-                          --context "dir://$WORKSPACE/lesson-8-9/django" \
-                          --dockerfile "$WORKSPACE/lesson-8-9/django/Dockerfile" \
+                          --context "dir://$WORKSPACE/final-project/django" \
+                          --dockerfile "$WORKSPACE/final-project/django/Dockerfile" \
                           --destination "$ECR_URL:$IMAGE_TAG"
                     '''
                 }
@@ -105,7 +105,7 @@ spec:
                         deleteDir()
 
                         sh '''
-                            git clone --branch main "$GITOPS_URL" .
+                            git clone --branch final-project "$GITOPS_URL" .
 
                             git config user.name "Jenkins CI"
                             git config user.email "jenkins@example.com"
@@ -147,7 +147,7 @@ EOF
 
                                 GIT_ASKPASS="$ASKPASS" \
                                 GIT_TERMINAL_PROMPT=0 \
-                                git push origin main
+                                git push origin final-project
                             '''
                         }
                     }

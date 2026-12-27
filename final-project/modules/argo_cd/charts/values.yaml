@@ -2,9 +2,9 @@ applications:
   - name: django-app
     project: default
     repoURL: https://github.com/Olha-Fursova/my-microservice-gitops.git
-    targetRevision: main
+    targetRevision: final-project
     path: charts/django-app
-    namespace: lesson-8-9
+    namespace: final-project
 
 repositories:
   - name: django-gitops
