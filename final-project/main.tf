@@ -90,7 +90,7 @@ module "eks" {
   cluster_name    = "final-project-eks"
   cluster_version = "1.35"
   subnet_ids      = module.vpc.private_subnet_ids
-  instance_types  = ["c7i-flex.large"]
+  instance_types  = ["m7i-flex.large"]
 
   depends_on = [module.vpc]
 }

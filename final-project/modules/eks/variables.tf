@@ -16,5 +16,5 @@ variable "subnet_ids" {
 variable "instance_types" {
   description = "EC2 instance types for worker nodes"
   type        = list(string)
-  default     = ["c7i-flex.large"]
+  default     = ["m7i-flex.large"]
 }
