@@ -160,3 +160,13 @@ module "rds" {
     ManagedBy   = "Terraform"
   }
 }
+
+# Monitoring module
+module "monitoring" {
+  source                       = "./modules/monitoring"
+  namespace                    = "monitoring"
+  chart_version                = "96.11.0"
+  metrics_server_chart_version = "3.14.0"
+
+  depends_on = [module.eks]
+}

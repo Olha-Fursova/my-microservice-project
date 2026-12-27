@@ -110,3 +110,16 @@ output "argocd_url" {
 output "argocd_password_command" {
   value = module.argo_cd.argocd_password_command
 }
+
+# Monitoring outputs
+output "grafana_url" {
+  value = module.monitoring.grafana_url
+}
+
+output "prometheus_url" {
+  value = module.monitoring.prometheus_url
+}
+
+output "grafana_password_command" {
+  value = module.monitoring.grafana_password_command
+}
